@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Compile both projects
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 "01-personal-finance-calculator/Personal Finance Mini Calculator.cpp" -o /tmp/finance
+          g++ -std=c++17 "02-Simple Store Management System/Simple Store Management System.cpp" -o /tmp/store
+
+      - name: Smoke test — personal finance calculator
+        run: |
+          set -euo pipefail
+          output=$(printf '5000\n1500\n800\n400\n300\n' | /tmp/finance)
+          printf '%s\n' "$output"
+          grep -Fq "The Total Expenses: 3000" <<< "$output"
+          grep -Fq "The Remaining Money: 2000" <<< "$output"
+          grep -Fq "You are saving" <<< "$output"
+
+      - name: Smoke test — store management system
+        run: |
+          set -euo pipefail
+          output=$(printf '2\n101 Pen 1.5 10\n102 Notebook 3 5\n1\n4\n8\n' | /tmp/store)
+          printf '%s\n' "$output"
+          grep -Fq "Total Inventory Value: 30" <<< "$output"
+          grep -Fq "Goodbye!" <<< "$output"
